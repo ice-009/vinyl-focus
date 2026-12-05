@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Vinyl Focus",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A quiet, vinyl-inspired focus player for YouTube Music.",
   "content_scripts": [
     {
@@ -13,7 +13,7 @@
       ],
       "run_at": "document_idle",
       "css": [
-        "menu.css"
+        "player-button.css"
       ]
     }
   ],

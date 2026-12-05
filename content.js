@@ -1,6 +1,7 @@
 (() => {
   const selectors = {
     player: 'ytmusic-player-bar',
+    shuffle: '.right-controls-buttons .shuffle',
     title: '.title',
     artist: '.byline',
     artwork: '#thumbnail img, img.thumbnail-image, img.image, img.ytmusic-player-bar',
@@ -60,9 +61,6 @@
   const style = document.createElement('link');
   style.rel = 'stylesheet';
   style.href = chrome.runtime.getURL('focus.css');
-  style.addEventListener('load', () => { host.hidden = false; }, { once: true });
-  root.prepend(style);
-  document.body.append(host);
 
   const dialog = root.querySelector('.focus');
   const close = root.querySelector('.close');
@@ -78,8 +76,6 @@
   const duration = root.querySelector('.duration');
 
   let refreshInterval;
-  let returnFocus;
-  let menuSearch;
   let artworkUrl = '';
   let seeking = false;
 
@@ -162,68 +158,31 @@
   art.addEventListener('load', () => { art.hidden = false; });
   art.addEventListener('error', () => { art.hidden = true; });
 
-  const menuItem = document.createElement('button');
-  menuItem.type = 'button';
-  menuItem.id = 'vinyl-focus-menu-item';
-  menuItem.setAttribute('role', 'menuitem');
-  menuItem.setAttribute('aria-haspopup', 'dialog');
-  menuItem.tabIndex = -1;
+  const focusButton = document.createElement('button');
+  focusButton.type = 'button';
+  focusButton.id = 'vinyl-focus-player-button';
+  focusButton.title = 'Vinyl Focus';
+  focusButton.setAttribute('aria-label', 'Vinyl Focus');
+  focusButton.setAttribute('aria-haspopup', 'dialog');
 
-  const menuLogo = document.createElement('img');
-  menuLogo.src = chrome.runtime.getURL('icons/vinyl-48.png');
-  menuLogo.alt = '';
-  menuItem.append(menuLogo, 'Vinyl Focus');
+  const focusLogo = document.createElement('img');
+  focusLogo.src = chrome.runtime.getURL('icons/vinyl-48.png');
+  focusLogo.alt = '';
+  focusButton.append(focusLogo);
 
-  function addToPlayerMenu(trigger) {
-    const deadline = performance.now() + 600;
-    function findMenu() {
-      const popup = [...document.querySelectorAll('ytmusic-menu-popup-renderer')]
-        .find((element) => element.getClientRects().length);
-      const list = popup?.querySelector('tp-yt-paper-listbox#items');
-      const dropdown = popup?.closest('tp-yt-iron-dropdown');
-      if (list && dropdown) {
-        returnFocus = trigger;
-        list.prepend(menuItem);
-        dropdown.addEventListener('iron-overlay-closed', () => menuItem.remove(), { once: true });
-      } else if (performance.now() < deadline) {
-        menuSearch = requestAnimationFrame(findMenu);
-      }
-    }
-    menuSearch = requestAnimationFrame(findMenu);
+  function attachFocusButton() {
+    if (focusButton.isConnected && focusButton.previousElementSibling?.matches(selectors.shuffle)) return;
+    player()?.querySelector(selectors.shuffle)?.after(focusButton);
   }
 
-  document.addEventListener('click', (event) => {
-    const trigger = event.target.closest('ytmusic-menu-renderer #button-shape button, ytmusic-menu-renderer #button');
-    if (!trigger) return;
-    cancelAnimationFrame(menuSearch);
-    menuItem.remove();
-    if (trigger.closest(selectors.player) && !host.hidden) addToPlayerMenu(trigger);
-  }, true);
+  style.addEventListener('load', () => {
+    host.hidden = false;
+    const app = document.querySelector('ytmusic-app') || document.body;
+    new MutationObserver(attachFocusButton).observe(app, { childList: true, subtree: true });
+    attachFocusButton();
+  }, { once: true });
 
-  // The site's listbox cycles through its own renderers, so bridge the ends to our button.
-  document.addEventListener('keydown', (event) => {
-    const list = menuItem.parentElement;
-    if (!list?.contains(event.target)) return;
-    const nativeItems = [...list.querySelectorAll(':scope > [role="menuitem"]:not([aria-disabled="true"])')]
-      .filter((item) => item !== menuItem);
-    const first = nativeItems[0];
-    const last = nativeItems.at(-1);
-    const current = event.target.closest('[role="menuitem"]');
-    let destination;
-    if (event.key === 'Home') destination = menuItem;
-    if (event.key === 'ArrowUp' && current === first) destination = menuItem;
-    if (event.key === 'ArrowDown' && current === last) destination = menuItem;
-    if (current === menuItem && event.key === 'ArrowDown') destination = first;
-    if (current === menuItem && event.key === 'ArrowUp') destination = last;
-    if (!destination) return;
-    event.preventDefault();
-    event.stopPropagation();
-    destination.focus();
-  }, true);
-
-  menuItem.addEventListener('click', (event) => {
-    event.stopPropagation();
-    menuItem.closest('ytmusic-menu-popup-renderer')?.querySelector('#hidden-close-button')?.click();
+  focusButton.addEventListener('click', () => {
     refresh();
     dialog.showModal();
     refreshInterval = window.setInterval(refresh, 250);
@@ -234,7 +193,7 @@
     if (dialog.open) return;
     window.clearInterval(refreshInterval);
     seeking = false;
-    returnFocus?.focus();
+    focusButton.focus();
   });
 
   previous.addEventListener('click', () => {
@@ -271,4 +230,7 @@
   // Keep key presses for the focus player from reaching YouTube Music's shortcuts.
   dialog.addEventListener('keydown', (event) => event.stopPropagation());
   dialog.addEventListener('keyup', (event) => event.stopPropagation());
+
+  root.prepend(style);
+  document.body.append(host);
 })();
