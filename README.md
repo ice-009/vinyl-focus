@@ -7,7 +7,7 @@ Vinyl Focus is a Chrome and Edge extension that hides the queue and recommendati
 1. Download and unzip this repository, or clone it.
 2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
 3. Enable **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`.
-4. Open or refresh YouTube Music. Start a playlist and select **Vinyl Focus**.
+4. Open or refresh YouTube Music. Start a playlist, open the **three-dot menu** in the bottom player, and select **Vinyl Focus**.
 5. Use the playback controls or press **Esc** to return to YouTube Music.
 
 The playlist keeps advancing in focus mode. Vinyl Focus follows your browser's reduced-motion preference.

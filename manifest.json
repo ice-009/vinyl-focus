@@ -1,19 +1,37 @@
 {
   "manifest_version": 3,
   "name": "Vinyl Focus",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A quiet, vinyl-inspired focus player for YouTube Music.",
   "content_scripts": [
     {
-      "matches": ["https://music.youtube.com/*"],
-      "js": ["content.js"],
-      "run_at": "document_idle"
+      "matches": [
+        "https://music.youtube.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "css": [
+        "menu.css"
+      ]
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["focus.css"],
-      "matches": ["https://music.youtube.com/*"]
+      "resources": [
+        "focus.css",
+        "icons/vinyl-48.png"
+      ],
+      "matches": [
+        "https://music.youtube.com/*"
+      ]
     }
-  ]
+  ],
+  "icons": {
+    "16": "icons/vinyl-16.png",
+    "32": "icons/vinyl-32.png",
+    "48": "icons/vinyl-48.png",
+    "128": "icons/vinyl-128.png"
+  }
 }

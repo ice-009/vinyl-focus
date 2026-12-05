@@ -21,10 +21,6 @@
   host.hidden = true;
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `
-    <button class="launch" type="button" aria-haspopup="dialog">
-      <span class="launch-icon" aria-hidden="true"></span>
-      <span>Vinyl Focus</span>
-    </button>
     <dialog class="focus" aria-label="Vinyl Focus">
       <button class="close" type="button" aria-label="Exit focus mode" autofocus>
         ${icon('<path d="m6 6 12 12M18 6 6 18"/>')}
@@ -68,7 +64,6 @@
   root.prepend(style);
   document.body.append(host);
 
-  const launch = root.querySelector('.launch');
   const dialog = root.querySelector('.focus');
   const close = root.querySelector('.close');
   const record = root.querySelector('.record');
@@ -83,6 +78,8 @@
   const duration = root.querySelector('.duration');
 
   let refreshInterval;
+  let returnFocus;
+  let menuSearch;
   let artworkUrl = '';
   let seeking = false;
 
@@ -165,7 +162,68 @@
   art.addEventListener('load', () => { art.hidden = false; });
   art.addEventListener('error', () => { art.hidden = true; });
 
-  launch.addEventListener('click', () => {
+  const menuItem = document.createElement('button');
+  menuItem.type = 'button';
+  menuItem.id = 'vinyl-focus-menu-item';
+  menuItem.setAttribute('role', 'menuitem');
+  menuItem.setAttribute('aria-haspopup', 'dialog');
+  menuItem.tabIndex = -1;
+
+  const menuLogo = document.createElement('img');
+  menuLogo.src = chrome.runtime.getURL('icons/vinyl-48.png');
+  menuLogo.alt = '';
+  menuItem.append(menuLogo, 'Vinyl Focus');
+
+  function addToPlayerMenu(trigger) {
+    const deadline = performance.now() + 600;
+    function findMenu() {
+      const popup = [...document.querySelectorAll('ytmusic-menu-popup-renderer')]
+        .find((element) => element.getClientRects().length);
+      const list = popup?.querySelector('tp-yt-paper-listbox#items');
+      const dropdown = popup?.closest('tp-yt-iron-dropdown');
+      if (list && dropdown) {
+        returnFocus = trigger;
+        list.prepend(menuItem);
+        dropdown.addEventListener('iron-overlay-closed', () => menuItem.remove(), { once: true });
+      } else if (performance.now() < deadline) {
+        menuSearch = requestAnimationFrame(findMenu);
+      }
+    }
+    menuSearch = requestAnimationFrame(findMenu);
+  }
+
+  document.addEventListener('click', (event) => {
+    const trigger = event.target.closest('ytmusic-menu-renderer #button-shape button, ytmusic-menu-renderer #button');
+    if (!trigger) return;
+    cancelAnimationFrame(menuSearch);
+    menuItem.remove();
+    if (trigger.closest(selectors.player) && !host.hidden) addToPlayerMenu(trigger);
+  }, true);
+
+  // The site's listbox cycles through its own renderers, so bridge the ends to our button.
+  document.addEventListener('keydown', (event) => {
+    const list = menuItem.parentElement;
+    if (!list?.contains(event.target)) return;
+    const nativeItems = [...list.querySelectorAll(':scope > [role="menuitem"]:not([aria-disabled="true"])')]
+      .filter((item) => item !== menuItem);
+    const first = nativeItems[0];
+    const last = nativeItems.at(-1);
+    const current = event.target.closest('[role="menuitem"]');
+    let destination;
+    if (event.key === 'Home') destination = menuItem;
+    if (event.key === 'ArrowUp' && current === first) destination = menuItem;
+    if (event.key === 'ArrowDown' && current === last) destination = menuItem;
+    if (current === menuItem && event.key === 'ArrowDown') destination = first;
+    if (current === menuItem && event.key === 'ArrowUp') destination = last;
+    if (!destination) return;
+    event.preventDefault();
+    event.stopPropagation();
+    destination.focus();
+  }, true);
+
+  menuItem.addEventListener('click', (event) => {
+    event.stopPropagation();
+    menuItem.closest('ytmusic-menu-popup-renderer')?.querySelector('#hidden-close-button')?.click();
     refresh();
     dialog.showModal();
     refreshInterval = window.setInterval(refresh, 250);
@@ -176,7 +234,7 @@
     if (dialog.open) return;
     window.clearInterval(refreshInterval);
     seeking = false;
-    launch.focus();
+    returnFocus?.focus();
   });
 
   previous.addEventListener('click', () => {

@@ -41,40 +41,6 @@ button:disabled {
   flex-shrink: 0;
 }
 
-.launch {
-  position: fixed;
-  z-index: 2147483647;
-  right: 20px;
-  bottom: 96px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 0 14px;
-  border: 1px solid #6a5545;
-  border-radius: 100px;
-  background: #28211d;
-  color: var(--text);
-  box-shadow: 0 4px 18px #0006;
-  font-size: 13px;
-}
-
-.launch:hover:not(:disabled) {
-  background: #42342b;
-}
-
-.launch-icon {
-  display: block;
-  width: 16px;
-  height: 16px;
-}
-
-.launch-icon:empty {
-  border: 1px solid var(--accent);
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--accent) 17%, transparent 19% 46%, #eec9a266 51%, transparent 57%);
-}
-
 .focus {
   position: fixed;
   inset: 0;
